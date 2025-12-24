@@ -4,9 +4,24 @@ using System.IO;
 using System.Runtime.InteropServices;
 
 namespace FreeConsole{
-    internal class Program{
+    internal abstract class Program{
+        private static Process? ChildProcess;
+        
         [DllImport("kernel32.dll")]
         private static extern bool AllocConsole();
+
+        private delegate bool ConsoleCtrlDelegate(CtrlType Type);
+        
+        private enum CtrlType {
+            CTRL_C_EVENT        = 0,
+            CTRL_BREAK_EVENT    = 1,
+            CTRL_CLOSE_EVENT    = 2,
+            CTRL_LOGOFF_EVENT   = 5,
+            CTRL_SHUTDOWN_EVENT = 6
+        }
+
+        [DllImport("kernel32.dll")]
+        private static extern bool SetConsoleCtrlHandler(ConsoleCtrlDelegate Handler, bool Add);
         
         public static int Main(string[] Args){
             AllocConsole();
@@ -37,21 +52,26 @@ namespace FreeConsole{
                 return -1;
             }
 
-            using Process Process = System.Diagnostics.Process.Start(new ProcessStartInfo{
+            SetConsoleCtrlHandler(ConsoleCloseHandler, true);
+            
+            ChildProcess = System.Diagnostics.Process.Start(new ProcessStartInfo{
                 FileName = RealExePath,
                 Arguments = string.Join(" ", Args),
                 WorkingDirectory = WorkingDirectory,
                 UseShellExecute = false
             })!;
             
-            Console.WriteLine("Запущен процесс [" + ExeName + "]: " + Process.Id);
+            Console.WriteLine("Запущен процесс [" + ExeName + "]: " + ChildProcess.Id);
 
-            Process.WaitForExit();
+            ChildProcess.WaitForExit();
             
             Console.WriteLine("Процесс завершён!");
+            return ChildProcess.ExitCode;
+        }
 
-            Console.ReadKey();
-            return Process.ExitCode;
+        private static bool ConsoleCloseHandler(CtrlType Type){
+            if(ChildProcess is { HasExited: false }){ try{ ChildProcess.Kill(); }catch{} }
+            return false;
         }
     }
 }
