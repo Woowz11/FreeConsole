@@ -5,6 +5,8 @@ using System.Runtime.InteropServices;
 
 namespace FreeConsole{
     internal abstract class Program{
+        private const string Version = "1";
+        
         private static Process? ChildProcess;
         
         [DllImport("kernel32.dll")]
@@ -13,24 +15,11 @@ namespace FreeConsole{
         [DllImport("kernel32.dll")]
         private static extern bool FreeConsole();
 
-        private delegate bool ConsoleCtrlDelegate(CtrlType Type);
-        
-        private enum CtrlType {
-            CTRL_C_EVENT        = 0,
-            CTRL_BREAK_EVENT    = 1,
-            CTRL_CLOSE_EVENT    = 2,
-            CTRL_LOGOFF_EVENT   = 5,
-            CTRL_SHUTDOWN_EVENT = 6
-        }
-
-        [DllImport("kernel32.dll")]
-        private static extern bool SetConsoleCtrlHandler(ConsoleCtrlDelegate Handler, bool Add);
-        
         public static int Main(string[] Args){
             AllocConsole();
 
-            Console.WriteLine("БОЖЕ СПАСИБО WOOWZ11 ЗА FREECONSOLE!!!");
-            Console.WriteLine("------------------------------------");
+            Console.WriteLine("БОЖЕ СПАСИБО WOOWZ11 ЗА FREECONSOLE!!! V." + Version);
+            Console.WriteLine(":------------------------------------------------:");
 
             string ProxyExePath = System.Diagnostics.Process.GetCurrentProcess().MainModule!.FileName!;
             string WorkingDirectory = Path.GetDirectoryName(ProxyExePath)!;
@@ -48,12 +37,14 @@ namespace FreeConsole{
             string ExeName = SelfExeName.Substring(Prefix.Length);
             
             string RealExePath = Path.Combine(WorkingDirectory, ExeName);
-
+            
             if(!File.Exists(RealExePath)){
                 Console.WriteLine("Не найден проксируемый exe файл!");
                 Console.ReadKey();
                 return -1;
             }
+            
+            bool IsSteamGame = RealExePath.Contains("steamapps");
 
             Console.CancelKeyPress += (_, e) => { if(ChildProcess is { HasExited: false }){ ChildProcess.Kill(); } };
             
@@ -61,10 +52,10 @@ namespace FreeConsole{
                 FileName = RealExePath,
                 Arguments = string.Join(" ", Args),
                 WorkingDirectory = WorkingDirectory,
-                UseShellExecute = false
+                UseShellExecute = IsSteamGame
             })!;
             
-            Console.WriteLine("Запущен процесс [" + ExeName + "]: " + ChildProcess.Id);
+            Console.WriteLine("Запущен процесс [" + ExeName + "]" + (IsSteamGame ? " (Steam)" : "") + ": " + ChildProcess.Id);
 
             ChildProcess.WaitForExit();
             
