@@ -1,9 +1,22 @@
 using System;
+using System.Runtime.InteropServices;
 
 namespace FreeConsole{
     internal class Program{
-        public static void Main(string[] args){
-            Console.WriteLine("SEXP RO");
+        [DllImport("kernel32.dll")]
+        private static extern bool AllocConsole();
+        
+        public static int Main(string[] Args){
+            AllocConsole();
+
+            Console.WriteLine("БОЖЕ СПАСИБО WOOWZ11 ЗА FREECONSOLE!!!");
+            Console.WriteLine("------------------------------------");
+            
+            while(true){
+                
+            }
+
+            return 0;
         }
     }
 }
