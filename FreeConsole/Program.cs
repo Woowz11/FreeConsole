@@ -9,6 +9,9 @@ namespace FreeConsole{
         
         [DllImport("kernel32.dll")]
         private static extern bool AllocConsole();
+        
+        [DllImport("kernel32.dll")]
+        private static extern bool FreeConsole();
 
         private delegate bool ConsoleCtrlDelegate(CtrlType Type);
         
@@ -52,7 +55,7 @@ namespace FreeConsole{
                 return -1;
             }
 
-            SetConsoleCtrlHandler(ConsoleCloseHandler, true);
+            Console.CancelKeyPress += (_, e) => { if(ChildProcess is { HasExited: false }){ ChildProcess.Kill(); } };
             
             ChildProcess = System.Diagnostics.Process.Start(new ProcessStartInfo{
                 FileName = RealExePath,
@@ -66,12 +69,8 @@ namespace FreeConsole{
             ChildProcess.WaitForExit();
             
             Console.WriteLine("Процесс завершён!");
+            FreeConsole();
             return ChildProcess.ExitCode;
-        }
-
-        private static bool ConsoleCloseHandler(CtrlType Type){
-            if(ChildProcess is { HasExited: false }){ try{ ChildProcess.Kill(); }catch{} }
-            return false;
         }
     }
 }
